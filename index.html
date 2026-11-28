@@ -426,7 +426,6 @@ const toSec=t=>String(t).split(":").reduce((a,x)=>a*60+(parseInt(x)||0),0);
 function renderInfo(){
   const I=D.info;
   document.title="Билд Волшебника AION 2"+(I.nick?" — "+I.nick:"");
-  $("intro").innerHTML=I.intro?esc(I.intro).replace(/\n/g,"<br>"):ph("Пара предложений о билде: под что он, для какого этапа игры.");
   $("meta").innerHTML=[I.nick&&esc(I.nick),I.patch&&"Патч "+esc(I.patch),I.updated&&"Обновлено "+esc(I.updated)].filter(Boolean).join(" · ")+
     "<br>"+(I.youtube?`<a href="${esc(I.youtube)}">YouTube</a>`:"")+(I.twitch?`<a href="${esc(I.twitch)}">Twitch</a>`:"");
   const vid=ytId(I.video)||DEFAULT_VIDEO;
