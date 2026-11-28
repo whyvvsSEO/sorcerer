@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Билд Волшебника AION 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+/* VOICE  простой гайд-шпаргалка с PvE / PvP, доски Даэваниона и админка
+   IDEA   лист заметок игрока: карточки умений, макрос, доски как в игре
+   PICTURE доски Даэваниона сеткой плиток, выбранный путь подсвечен
+   COLOUR тёмный фон, огонь #ff6a3d (PvE), лёд #6fd0ee (PvP), золото пути #ffd65a
+   TYPE   Manrope
+   LAYOUT одна колонка до 860px; доски прокручиваются вбок на телефоне */
+:root{color-scheme:dark;--bg:#141218;--panel:#1d1a22;--panel2:#24202b;--line:#2f2a36;--ink:#efeaf2;--mute:#a89fb0;--dim:#7a7183;--fire:#ff6a3d;--ice:#6fd0ee;--util:#c3a8ff;--gold:#ffd65a;--mode:var(--fire)}
+body.pvp{--mode:var(--ice)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif}
+body.admin{padding-bottom:150px}
+a{color:var(--ice)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:var(--mute);text-decoration:none;padding:14px 10px;font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{color:var(--ink);outline:none}
+header{padding:40px 0 8px}
+h1{font-size:clamp(34px,6vw,48px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h1 span{color:var(--fire)}
+.sub{color:var(--mute);margin:12px 0 0;max-width:62ch}
+.meta{color:var(--dim);font-size:14px;margin-top:14px}
+.meta a{margin-right:14px}
+.tabs{display:flex;margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;gap:5px;max-width:360px}
+.tabs button{flex:1;font:800 17px Manrope,sans-serif;color:var(--mute);background:none;border:0;border-radius:10px;padding:12px 0;cursor:pointer;min-height:48px}
+.tabs button[aria-selected=true]{background:var(--mode);color:#120c10}
+.tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.modeline{height:3px;background:var(--mode);margin-top:28px;border-radius:2px;opacity:.7}
+section{padding:40px 0 8px}
+h2{font-size:28px;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:18px;margin:26px 0 8px;display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.note{color:var(--mute);margin:0 0 8px;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute);margin:12px 0 0}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:5px;padding:2px 8px;white-space:nowrap;vertical-align:1px}
+.must{background:var(--fire);color:#1b0c06}
+.next{border:1.5px solid var(--ice);color:var(--ice)}
+.sit{border:1.5px dashed var(--util);color:var(--util)}
+.skip{background:var(--line);color:var(--dim)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{padding:12px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.name{font-weight:800;font-size:17px}
+.en{color:var(--dim);font-size:13px}
+.right{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.right b{color:var(--ink)}
+.why{font-size:15px;color:var(--mute);margin:4px 0 0;white-space:pre-line}
+.ph{color:var(--dim);font-style:italic}
+ol.list{counter-reset:n}
+ol.list>li{counter-increment:n;display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px}
+ol.list>li::before{content:counter(n)".";font-weight:800;color:var(--mode)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px;color:var(--mute);white-space:pre-line}
+
+/* skill cards */
+.skills{display:grid;gap:14px;margin-top:20px;list-style:none;padding:0}
+.skill{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:14px;padding:14px 16px 16px}
+.skill.p-must{border-left-color:var(--fire)}.skill.p-next{border-left-color:var(--ice)}.skill.p-sit{border-left-color:var(--util)}.skill.p-skip{opacity:.7}
+.skill .row{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.splist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.splist li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;font-size:14px;padding:2px 0}
+.splist .spm{font-size:12px;font-weight:800;white-space:nowrap}
+.splist .must .spm{color:var(--mode)}.splist .must{color:var(--ink)}
+.splist .max .spm{color:var(--util)}.splist .max{color:var(--ink)}
+.splist .off{color:var(--dim)}
+.sphint{font-size:13px;color:var(--dim);margin:10px 0 6px}
+.c-must{color:var(--mode)}.c-max{color:var(--util)}
+.sppick{display:grid;gap:6px}
+.spb{display:flex;align-items:center;gap:10px;text-align:left;font:500 14px Manrope,sans-serif;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:44px;cursor:pointer}
+.spb:hover{border-color:var(--mute)}
+.spb:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.spb .spn{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--line);color:var(--ink)}
+.spb .spl{margin-left:auto;flex:none;font-size:12px;font-weight:800;white-space:nowrap}
+.spb.must{border-color:var(--mode);color:var(--ink)}.spb.must .spn{background:var(--mode);color:#120c10}.spb.must .spl{color:var(--mode)}
+.spb.max{border-color:var(--util);color:var(--ink)}.spb.max .spn{background:var(--util);color:#120c10}.spb.max .spl{color:var(--util)}
+
+/* macro + rotation */
+.macros{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:16px}
+.mcol{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mcol h4{margin:0 0 8px;font-size:16px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-weight:600}
+.steps li:first-child{border-top:0}
+.steps li.sk{counter-increment:s}
+.steps li.sk::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:6px;background:var(--mode);color:#120c10;display:grid;place-items:center;font-size:13px;font-weight:800}
+.steps li.dl{color:var(--dim);font-weight:500;font-size:14px;padding-left:34px}
+.steps .x{margin-left:auto}
+.rot{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.rot li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px}
+.rot li.mac{border-color:var(--mode)}
+
+/* daevanion */
+.btabs{display:flex;gap:6px;overflow-x:auto;margin-top:16px;padding-bottom:4px}
+.btabs button{flex:none;font:700 15px Manrope,sans-serif;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:left;line-height:1.2}
+.btabs button small{display:block;font-weight:500;font-size:12px;color:var(--dim)}
+.btabs button[aria-selected=true]{border-color:var(--mode);color:var(--ink);background:var(--panel2)}
+.btabs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.boardwrap{overflow-x:auto;margin-top:12px;background:#0c0b0f;border:1px solid var(--line);border-radius:14px;padding:14px}
+.board{display:grid;gap:4px;width:max-content;margin:0 auto}
+.tile{width:var(--t);height:var(--t);border-radius:8px;border:1.5px solid #2a2530;background:#1a171f;color:var(--mute);font:700 10px/1.1 Manrope,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:3px;position:relative;opacity:.38;overflow:hidden;hyphens:auto}
+.tile .c{position:absolute;right:4px;bottom:2px;font-size:9px;color:var(--gold);opacity:.9}
+.tile.g{border-color:#2f8a5a;background:#15261c}
+.tile.b{border-color:#3d6fb0;background:#15213a;font-size:10.5px}
+.tile.o{border-color:#c0602a;background:#3a1d10}
+.tile.on{opacity:1;color:var(--ink);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 10px rgba(255,214,90,.35)}
+.tile.st{opacity:1;background:#3b3320;border-color:var(--gold);color:var(--gold)}
+.tile.e{visibility:hidden}
+button.tile{cursor:pointer}
+button.tile:hover{opacity:.8}
+button.tile.on:hover{opacity:1;filter:brightness(1.15)}
+button.tile:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.blegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--dim);margin-top:10px}
+.blegend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+.budgets{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:14px}
+.bud{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.bud b{font-size:24px;font-variant-numeric:tabular-nums}
+.bud span{color:var(--dim);font-size:14px}
+.bud .bar{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
+.bud .bar i{display:block;height:100%;background:var(--mode)}
+.bud.over b{color:#ff6b6b}.bud.over .bar i{background:#ff6b6b}
+.sumgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.sum{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.sum h4{margin:0 0 6px;font-size:15px;color:var(--mute)}
+.sum ul{list-style:none;margin:0;padding:0;font-size:14px}
+.sum li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid var(--line)}
+.sum li:first-child{border-top:0}
+.sum li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tc{list-style:none;padding:0;margin:10px 0 0}
+.tc li{padding:6px 0}.tc b{color:var(--ice);font-variant-numeric:tabular-nums;margin-right:10px}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 32px;color:var(--dim);font-size:14px}
+
+/* admin */
+input,select,textarea{font:16px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--mode);outline-offset:0;border-color:transparent}
+textarea{resize:vertical;min-height:44px}
+label{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.edrow{display:grid;grid-template-columns:170px 120px;gap:8px;margin-top:10px}
+.btn{font:700 15px Manrope,sans-serif;border-radius:9px;padding:10px 14px;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--mute)}
+.btn.main{background:var(--mode);color:#120c10;border-color:transparent}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.x{background:none;border:0;color:var(--dim);cursor:pointer;font-size:20px;line-height:1;padding:4px 6px;min-width:32px;min-height:32px}
+.x:hover{color:var(--fire)}
+.ord{display:flex;gap:4px;margin-left:auto}
+.edbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 16px 16px;margin-top:22px}
+.edbox h2{font-size:20px;margin:12px 0 0}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow select{flex:1}
+.addrow input{width:90px;flex:none}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#0d0b10;border-top:2px solid var(--mode);padding:10px 16px}
+#bar .in{max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bar .st{flex:1 1 100%;font-size:14px;color:var(--mute)}
+#bar .st b{color:var(--ink)}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.7);display:none;place-items:center;padding:16px}
+.ov.on{display:grid}
+.ov .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(520px,100%)}
+#lkErr{color:#ff8a8a}
+#imp{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.7);display:none;place-items:center;padding:16px}
+#imp.on{display:grid}
+#imp .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(640px,100%)}
+#imp textarea{min-height:220px;font-size:13px;font-family:ui-monospace,monospace}
+@media(max-width:600px){.right{margin-left:0;width:100%}.grid2,.grid3,.macros,.sumgrid{grid-template-columns:minmax(0,1fr)}.tabs{max-width:none}.splist li{grid-template-columns:minmax(0,1fr);gap:0}.splist .off .spm{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.txt{color:var(--mute);font-size:15px;margin:0 0 8px;max-width:75ch}
+.txt p{margin:0 0 6px}
+.txt .h{color:var(--ink);font-weight:800;font-size:16px;margin:16px 0 6px}
+.txt .h:first-child{margin-top:0}
+.txt .li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px}
+.txt .li b{color:var(--mode)}
+.txt .gap{height:6px}
+.ft{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cat{position:relative;flex:none}
+.cat button{width:40px;height:40px;padding:0;border:2px solid var(--line);border-radius:50%;overflow:hidden;cursor:pointer;background:none;display:block;transition:transform .15s}
+.cat button:hover{transform:scale(1.1) rotate(-6deg);border-color:var(--mode)}
+.cat button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cat img{width:100%;height:100%;object-fit:cover;display:block}
+.cat .bubble{position:absolute;right:0;bottom:52px;line-height:1.5;text-align:right;background:var(--mode);color:#120c10;font-weight:800;font-size:15px;padding:8px 14px;border-radius:12px;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.9);transform-origin:bottom right;pointer-events:none;transition:opacity .18s,transform .18s}
+.cat .bubble::after{content:"";position:absolute;right:14px;bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--mode)}
+.cat.on .bubble{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.cat button,.cat .bubble{transition:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a href="#active">Активные</a><a href="#passive">Пассивки</a><a href="#stigma">Стигмы</a><a href="#macro">Макрос</a><a href="#rotation">Ротация</a><a href="#daevanion">Даэванион</a><a href="#video">Видео</a>
+</div></nav>
+
+<div class="wrap">
+<header>
+  <h1>Билд <span>Волшебника</span> в AION 2</h1>
+  <p class="sub" id="intro"></p>
+  <div class="meta" id="meta"></div>
+  <div id="infoEdit"></div>
+  <div class="tabs" role="tablist" aria-label="Режим">
+    <button role="tab" id="tab-pve" data-mode="pve" aria-selected="true">PvE</button>
+    <button role="tab" id="tab-pvp" data-mode="pvp" aria-selected="false">PvP</button>
+  </div>
+  <div class="modeline"></div>
+</header>
+
+<section id="active">
+  <h2>Активные умения</h2>
+  <p class="note">Названия из русской локализации. Слоты специализаций открываются на 8, 12 и 20 уровне умения: <b class="c-must">Обязательно</b> — две, которые берём всегда, <b class="c-max">На макс. ур.</b> — третья, когда умение прокачано до 20.</p>
+  <div class="legend">
+    <span><span class="tag must">Must</span> качать первым</span>
+    <span><span class="tag next">Next</span> следующим</span>
+    <span><span class="tag sit">По ситуации</span></span>
+    <span><span class="tag skip">Skip</span> не качать</span>
+  </div>
+  <ul class="skills" id="activeList"></ul>
+</section>
+
+<section id="passive">
+  <h2>Пассивные умения</h2>
+  <p class="note">По порядку приоритета.</p>
+  <ol class="list" id="passiveList"></ol>
+</section>
+
+<section id="stigma">
+  <h2>Стигмы</h2>
+  <p class="note">Открываются с 22 уровня.</p>
+  <div id="stigmaBox"></div>
+</section>
+
+<section id="macro">
+  <h2>Макрос</h2>
+  <div id="macroBox"></div>
+</section>
+
+<section id="rotation">
+  <h2>Ротация</h2>
+  <div id="rotBox"></div>
+</section>
+
+<section id="daevanion">
+  <h2>Даэванион</h2>
+  <div class="txt" id="daevNote"></div>
+  <div id="budgetEdit"></div>
+  <div class="budgets" id="budgets"></div>
+  <div class="btabs" role="tablist" aria-label="Доски" id="btabs"></div>
+  <div class="boardwrap"><div class="board" id="board"></div></div>
+  <div class="blegend"><span><i style="border-color:var(--gold);background:#3b3320"></i>выбранный путь</span><span><i style="border-color:#2f8a5a"></i>пассивка, 2 кр.</span><span><i style="border-color:#3d6fb0"></i>умение / редкая, 3 кр.</span><span><i style="border-color:#c0602a"></i>уникальная, 4 кр.</span><span>Цифра в углу — цена в кристаллах</span></div>
+  <div id="boardTools"></div>
+  <div class="sumgrid" id="sums"></div>
+</section>
+
+<section id="video">
+  <h2>Видеогайд</h2>
+  <p class="note"><a id="videoLink" href="#">Смотреть на YouTube</a></p>
+  <ul class="tc" id="tcList"></ul>
+</section>
+
+<footer class="ft"><span>Фанатский гайд. AION 2 © NC.</span><span class="cat" id="cat"><span class="bubble" role="status">богданчмо1337<br>никитосдайбабос228<br>адрианамоямама<br>ромачеркаш88</span><button type="button" id="catBtn" aria-label="Котик"><img src="data:image/jpeg;base64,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" alt=""></button></span></footer>
+</div>
+
+<div id="bar" hidden=""><div class="in">
+  <div class="st">Админка · редактируешь <b id="barMode">PvE</b> · <span id="barSave">черновик сохранён в браузере</span></div>
+  <button class="btn main" id="bSave">Сохранить на сайт</button>
+  <button class="btn" id="bCopyMode">Скопировать в PvP</button>
+  <button class="btn" id="bJson">Копировать данные</button>
+  <button class="btn" id="bImp">Вставить данные</button>
+  <button class="btn" id="bReset">Сбросить черновик</button>
+  <button class="btn" id="bGh">Настройки GitHub</button>
+  <button class="btn" id="bExit">Выйти</button>
+</div></div>
+
+<div id="imp"><div class="card">
+  <h2 style="font-size:20px">Вставить данные</h2>
+  <p class="note">Вставь сюда данные, скопированные кнопкой «Копировать данные».</p>
+  <textarea id="impText"></textarea>
+  <div class="addrow"><button class="btn main" id="impOk">Загрузить</button><button class="btn" id="impCancel">Отмена</button></div>
+  <p class="note" id="impErr"></p>
+</div></div>
+
+
+<div id="lock" class="ov"><form class="card" id="lockForm" autocomplete="off">
+  <h2 style="font-size:20px">Вход в админку</h2>
+  <label for="lkPw">Пароль</label><input id="lkPw" type="password" autocomplete="current-password">
+  <div id="ghSetup" hidden>
+    <p class="note" style="margin-top:14px">Один раз на этом устройстве укажи данные GitHub. Токен хранится только в этом браузере, зашифрованный паролем.</p>
+    <label for="ghToken">GitHub токен (fine-grained, Contents: Read and write)</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…">
+    <div class="grid2"><div><label for="ghOwner">Логин на GitHub</label><input id="ghOwner"></div><div><label for="ghRepo">Репозиторий</label><input id="ghRepo"></div></div>
+    <label for="ghBranch">Ветка</label><input id="ghBranch" value="main">
+  </div>
+  <div class="addrow"><button class="btn main" type="submit">Войти</button><button class="btn" type="button" id="lkCancel">Отмена</button></div>
+  <p class="note" id="lkErr" style="margin-top:10px"></p>
+</form></div>
+
+<!-- ДАННЫЕ САЙТА (запасная копия; основная — data.json в репозитории) -->
+<script type="application/json" id="site-data">
+{"info":{"nick":"whyvvs","intro":"","patch":"2.0","updated":"Ротация, и макрос","youtube":"https://www.youtube.com/@whycvv1","twitch":"","video":"https://youtube.com/"},"timecodes":[],"modes":{"pve":{"skills":{"fa":{"prio":"must","to":"16","specs":"","why":"","must":[3,4],"max":2},"ic":{"prio":"skip","to":"","specs":"","why":"","must":[],"max":null},"fs":{"prio":"must","to":"16","specs":"","why":"","must":[4,3],"max":1},"bw":{"prio":"must","to":"16","specs":"","why":"","must":[3,1],"max":0},"bl":{"prio":"must","to":"20","specs":"","why":"","must":[4,3],"max":2},"sc":{"prio":"skip","to":"","specs":"","why":""},"fr":{"prio":"skip","to":"","specs":"","why":""},"ws":{"prio":"must","to":"16","specs":"","why":"","must":[4,2],"max":0},"fb":{"prio":"skip","to":"","specs":"","why":""},"wc":{"prio":"must","to":"20","specs":"","why":"","must":[4,3],"max":1},"hf":{"prio":"must","to":"20","specs":"","why":"","must":[4,3],"max":0},"df":{"prio":"must","to":"16","specs":"","why":"","must":[4,3],"max":null}},"passives":[{"id":"rf","why":""},{"id":"re","why":""},{"id":"fm","why":""},{"id":"rc","why":""},{"id":"rv","why":""},{"id":"ge","why":""},{"id":"ae","why":""},{"id":"cs","why":""},{"id":"ve","why":""},{"id":"gr","why":""}],"stigma":{"sb":{"role":"main","why":""},"cst":{"role":"main","why":""},"ee":{"role":"main","why":""},"fw":{"role":"main","why":""},"de":{"role":"main","why":""}},"rotation":["ee","de","ws","hf","m1"],"rotationNote":"Подготовка к бою (пулл)\n\nЩит (на скорость бега и защиту) — прожимается при сближении с боссом по ситуации.\n\n\nСтартовый бурст (опенер)\n\n1. Усиление стихий — прожимаем первым для баффа.\n2. Замедленный взрыв — накладываем сразу после усиления.\n3. Оковы зимы — дают дополнительный бафф к урону.\n4. Адское пламя — первый мощный удар под баффами.\n5. Метеорит — заряжаем на 3 стака (уровня) и выпускаем.\n6. Стена + Метель (в видео на клавише `Q`) — ставим сразу после метеорита.\nВажно: если босс мобильный и на старте делает рывок в игрока (например, Кэрн / Медея), после Метеорита выждите 1–2 секунды, дождитесь прыжка и только потом сдавайте Стену с Метелью, чтобы не потерять урон.\n\n\n\nФаза сброса и повторного бурста\n\n1.Зажимаем основной макрос — в его конце срабатывает Гарпун, который сокращает откат (КД) Метеорита на 10 секунд (с 20 до 10 сек), а следом автоматически прожимается Исток силы, полностью сбрасывающий КД Метеорита и Замедленного взрыва.\n2. Замедленный взрыв — прожимаем сразу после отработки макроса и Истока силы.\n3. Адское пламя — сдаём второй раз, уже под действием баффов от Истока силы и Замедленного взрыва.\n\n\nОсновная цикличная ротация (после опенера)\n\nГлавная задача — всегда стараться отдавать Адское пламя строго после Замедленного взрыва.\n\nПока Замедленный взрыв находится на перезарядке (около 10 секунд), спамим основной макрос и отдаём Метеорит по откату.\n\nЗа эти 10 секунд Гарпун в макросе успевает сработать дважды и откатить Адское пламя раньше или ровно к моменту готовности Замедленного взрыва.\n\nКак только Замедленный взрыв откатился — сразу нажимаем его, а следом Адское пламя, после чего цикл повторяется. При откате стартовых баффов (Усиление стихий**, Оковы зимы, Стена + Метель) повторяем стартовую комбинацию.","daevNote":"","daev":{"nez":["4-5","4-6","3-6","2-5","2-6","2-4","1-4","0-4","0-5","0-6","1-3","1-2","2-2","0-1","0-0","1-0","2-0","2-1","4-7","3-8","2-8","2-9","2-10","1-10","0-10","3-10","4-10","5-10","6-10","6-9","6-8","6-7","6-5","6-6","6-0","6-1","6-2","6-3","6-4","7-0","8-0","9-0","10-0","8-2","9-2","9-4","9-3","8-5","8-4","7-4","10-4","10-6","10-5","9-6","10-8","9-7","9-8","10-9","10-10","9-10","8-10","8-9","5-0"],"zik":["5-6","4-6","4-7","4-8","4-9","4-10","2-10","1-10","0-10","2-9","0-9","0-6","0-7","0-8","2-6","2-7","1-7","3-6","6-6","7-6","8-8","7-8","6-8","7-7","10-10","10-9","10-8","10-7","10-6","10-3","10-4","10-5","10-2","10-1","10-0","9-0","8-0","8-1","7-0","6-4","5-4","6-3","6-2","6-1","6-0","4-2","4-1","5-1","3-2","2-2","1-2","0-0","1-0","2-0","3-0","4-0"],"vai":["0-0","2-0","1-0","2-1","2-2","0-2","1-2","1-4","1-3","0-10","0-8","0-9","1-8","2-8","2-9","2-10","3-9","4-9","4-8","4-10","5-10","6-10","6-9","6-8","6-6","6-5","6-7","4-5","4-4","3-4","2-4","4-3","6-4","6-3","6-2","7-4","7-6","8-6","8-5","7-9","8-9","8-10","9-10","10-10","10-9","10-8","9-4","8-4","10-5","10-4","10-3","10-2","9-2","8-2","8-0","9-0","10-0","10-1"],"tri":["0-12","1-12","2-12","3-12","3-11","4-11","5-11","5-10","6-10","7-10","6-12","7-12","7-11","7-9","7-8","7-7","7-6","7-5","7-4","6-4","5-4","5-0","5-1","5-2","5-3","6-0","7-0","7-1","7-2","4-2","3-2","3-3","2-2","1-2","0-2","0-0","0-1","3-4","3-5","2-5","1-5","0-5","0-6","0-7","1-7","8-10","9-10","9-11","9-12","11-12","10-12","12-12","12-11","12-10","11-10","9-9","9-8","9-7","10-7","11-7","12-7","12-6","12-5","11-5","10-5","9-5","11-4","11-3","11-2","12-2","12-1","12-0","6-8","8-1","4-4"],"ari":["0-13","0-14","1-14","2-14","3-13","2-13","4-13","5-13","6-13","6-14","7-14","8-13","8-14","9-14","10-14","10-13","11-13","12-13","14-14","13-14","12-14","14-13","14-12","12-11","11-11","10-11","10-12","9-11","8-11","8-10","7-9","8-9","11-10","13-6","14-6","14-7","14-8","13-8","12-8","11-8","10-8","9-8","9-7","8-7","9-5","9-6","8-5","7-5","7-6","8-4","6-5","5-6","6-4","6-2","6-3","6-1","6-0","7-0","8-0","8-1","9-1","10-1","10-2","10-3","9-3","11-3","11-1","12-1","12-2","12-3","12-0","13-0","14-0","14-1","13-4","14-4","12-4","6-12","6-11","6-10","6-9","5-9","5-8","5-7","4-6","3-6","2-6","1-6","0-6","0-7","0-8","1-8","2-8","0-10","1-10","2-10","2-11","3-11","4-11","5-11","3-5","3-4","3-3","4-3","4-2","4-1","4-0","2-0","1-0","2-1","3-1","0-0","0-2","0-1","2-3","6-7"]},"macros":[[{"id":"ws"},{"id":"fw"},{"id":"cst"},{"ms":10}],[{"id":"bw"},{"id":"bl"},{"id":"fs"},{"id":"wc"}]]},"pvp":{"skills":{},"passives":[{"id":"fm","why":""},{"id":"re","why":""},{"id":"cs","why":""},{"id":"rf","why":""},{"id":"ae","why":""},{"id":"gr","why":""},{"id":"rc","why":""},{"id":"ge","why":""},{"id":"rv","why":""},{"id":"ve","why":""}],"stigma":{},"rotation":[],"rotationNote":"","daevNote":"","daev":{},"macros":[[],[]]}},"budget":{"main":416,"ariel":180,"azphel":100}}
+</script>
+
+<script>
+{
+
+/* ---------- справочник ---------- */
+const ACTIVE=[
+ {id:"fa",ru:"Огненная стрела",en:"Flame Arrow",sp:["Восстановление ОМ +20%","Поглощение 100, 100% ОЗ","Шанс мультиудара +50% при попадании","При активации [Испепеления] усиление всех стихий +5% на 10 сек.","Завершение перезарядки [Зарева] при попадании [Испепелением]"]},
+ {id:"ic",ru:"Ледяная цепь",en:"Ice Chain",sp:["Затрата ОМ -20%","СКР умений +20%","Чем меньше целей попадания, тем больше увелич. урона (макс. до 12%)","Перезарядка [Оков зимы] -1 сек. при попадании","Шанс 5% заморозить на 2 сек. при попадании [Волной холода]"]},
+ {id:"fs",ru:"Огненный гарпун",en:"Firestorm",sp:["Затрата ОМ -50%","СКР умений +20%","-60% получ. исцеление на 5 сек. при попадании","Перезарядка [Адского пламени] -2 сек. за каждый снаряд","Урон +15% за каждый снаряд (макс. 75%)"]},
+ {id:"bw",ru:"Леденящий ветер",en:"Bittercold Wind",sp:["Время призыва [Леденящего ветра] +1 сек.","Замена на умение с возможностью перемещения","Эффект притягивания","Крит. удар, несмотря на блок и уклонение","-1 сек. к времени перезарядки [Заморозки] при попадании"]},
+ {id:"bl",ru:"Зарево",en:"Blaze",sp:["Поглощение 300, 300% ОЗ","Восстановление ОМ +50%","Отложенный урон через 3 сек.","Гарантир. мультиудар при попадании","Перезарядка [Истока силы] -3 сек. при попадании"]},
+ {id:"sc",ru:"Огненная пальба",en:"Flame Scattershot",sp:["Поглощение 500, 500% ОЗ","Восстановление 120 ОМ","Замена на умение с возможностью перемещения","Гарантир. мультиудар при попадании","Перезарядка всех умений -1 сек. при попадании"]},
+ {id:"fr",ru:"Заморозка",en:"Frost",sp:["Восстановление 200 ОМ","Перезарядка -5 сек.","Завершение перезарядки [Замораживающего взрыва] при попадании Заморозкой","Точность Заморозки по игрокам +25%","Длительность Заморозки +1 сек."]},
+ {id:"ws",ru:"Оковы зимы",en:"Winter's Shackles",sp:["Замена на умение с возможностью перемещения","Шанс 30% заморозить на 3 сек. при попадании [Оковами зимы]","Урон в PvE +20%, в PvP +10% на 5 сек. при попадании [Оковами зимы]","Добавление 2-й комбинации [Иллюзия зимы]","Перезарядка [Оков зимы] -15 сек."]},
+ {id:"fb",ru:"Замораживающий взрыв",en:"Frost Burst",sp:["Поглощение 700, 700% ОЗ","Замена на умение с возможностью перемещения","Шанс отталкивания на 2 м 75%","Крит. удар, несмотря на блок и уклонение","Вероятность 50% сбросить время перезарядки"]},
+ {id:"wc",ru:"Исток силы",en:"Wish of Concentration",sp:["Затрата ОМ -10%","АТК доп. +10%","Макс. ОМ +500","СКР боя +10%","Перезарядка всех умений -10 сек."]},
+ {id:"hf",ru:"Адское пламя",en:"Hellfire",sp:["СКР умений +30%","Постоянный урон стихии огня на 10 сек. при попадании","Замена на умение с возможностью перемещения","Игнорирование блока и УКЛ, попадание мультиударом","Перезарядка -15 сек."]},
+ {id:"df",ru:"Снятие шока",en:"Defiance",sp:["Добавляет 2-ю комбинацию [Проклятие: Вековое древо]","При использовании [Снятия шока] восстанавливает 1 000 ОД","При использовании [Снятия шока] восстанавливает 20% ОЗ","Длительность Непреклонности +2 сек.","Стойкость к урону в PvE +50% и в PvP +25% во время Непреклонности"]}
+];
+const PASSIVE=[
+ {id:"fm",ru:"Огненная метка",en:"Fire Mark"},{id:"re",ru:"Мантия",en:"Robe of Earth"},
+ {id:"cs",ru:"Призыв холода",en:"Cold Snap"},{id:"rf",ru:"Аура пламени",en:"Robe of Flame"},
+ {id:"ae",ru:"Поглощение силы",en:"Absorb Essence"},{id:"gr",ru:"Благословение стойкости",en:"Grace of Resistance"},
+ {id:"rc",ru:"Пелена льда",en:"Robe of Cold"},{id:"ge",ru:"Дар усиления",en:"Grace of Enhancement"},
+ {id:"rv",ru:"Контракт оживления",en:"Revitalization Contract"},{id:"ve",ru:"Угасание",en:"Vitality Evaporation"}
+];
+const STIGMA=[
+ {id:"sf",ru:"Ледяная душа",en:"Soul Freeze"},{id:"gs",ru:"Ледяной удар",en:"Glacial Smite"},
+ {id:"db",ru:"Рождение звезды",en:"Divine Burst"},{id:"ab",ru:"Сокрушительный налет",en:"Assault Bombardment"},
+ {id:"sb",ru:"Стальная защитная оболочка",en:"Steel Barrier"},{id:"cst",ru:"Метель",en:"Cold Storm"},
+ {id:"ee",ru:"Усиление стихий",en:"Element Enhancement"},{id:"hb",ru:"Сон",en:"Hibernation"},
+ {id:"fw",ru:"Стена огня",en:"Fire Wall"},{id:"ls",ru:"Пространство Румиэль",en:"Lumiel's Space"},
+ {id:"ct",ru:"Проклятие: Дерево",en:"Curse: Tree"},{id:"aa",ru:"Снежные доспехи",en:"Arctic Armor"},
+ {id:"de",ru:"Замедленный взрыв",en:"Delayed Explosion"}
+];
+const ALL={};[...ACTIVE,...PASSIVE,...STIGMA].forEach(s=>ALL[s.id]=s);
+const MACRO_NAMES=["Макрос 1","Макрос 2"];
+const isMac=id=>id==="mac"||id==="m1"||id==="m2";
+const stepName=id=>isMac(id)?"Макрос":(ALL[id]?.ru||id);
+
+/* плитки Даэваниона: код → [подпись на плитке, полное название, цена] */
+const T={
+ A:["АТК","АТК",1],D:["ЗЩТ","ЗЩТ",1],H:["Макс. ОЗ","Макс. ОЗ",1],M:["Макс. ОМ","Макс. ОМ",1],C:["Крит. удар","Крит. удар",1],R:["Сопр. криту","Сопротивление крит. удару",1],
+ CS:["СКР боя","Скорость боя",4],CD:["Сокр. перезар.","Сокращение перезарядки",4],DT:["Стойк. к урону","Стойкость к урону",4],DB:["Увелич. урона","Увеличение урона",4],
+ CDB:["Увелич. крит. урона","Увеличение крит. урона",4],CDT:["Стойк. к крит. урону","Стойкость к крит. урону",4],MHC:["Шанс мульти­удара","Шанс мультиудара",4],MHR:["Сопр. мульти­удару","Сопротивление мультиудару",4],
+ pA:["АТК PvE","АТК в PvE",1],pD:["ЗЩТ PvE","ЗЩТ в PvE",1],pAc:["Точн. PvE","Точность в PvE",1],pE:["Уклон. PvE","Уклонение в PvE",1],bA:["АТК по боссам","АТК по боссам",1],bD:["ЗЩТ от боссов","ЗЩТ от боссов",1],
+ pAD:["АТК + ЗЩТ PvE","АТК и ЗЩТ в PvE",2],pAE:["Точн. + Уклон. PvE","Точность и уклонение в PvE",2],bAD:["АТК + ЗЩТ боссы","АТК и ЗЩТ против боссов",2],
+ C3:["Крит. удар","Крит. удар (редкая)",3],R3:["Сопр. криту","Сопротивление крит. удару (редкая)",3],bDB:["Урон по боссам","Увеличение урона по боссам",3],bDT:["Стойк. к боссам","Стойкость к урону боссов",3],
+ pDB:["Урон PvE","Увеличение урона в PvE",4],pDT:["Стойк. PvE","Стойкость к урону в PvE",4],
+ vA:["АТК PvP","АТК в PvP",1],vD:["ЗЩТ PvP","ЗЩТ в PvP",1],vAc:["Точн. PvP","Точность в PvP",1],vE:["Уклон. PvP","Уклонение в PvP",1],vC:["Крит. PvP","Крит. удар в PvP",1],vR:["Сопр. криту PvP","Сопротивление крит. удару в PvP",1],
+ vAD:["АТК + ЗЩТ PvP","АТК и ЗЩТ в PvP",2],vAE:["Точн. + Уклон. PvP","Точность и уклонение в PvP",2],vCR:["Крит. + Сопр. PvP","Крит. удар и сопротивление в PvP",2],
+ SEC:["Шанс эффектов","Шанс наложения эффектов",3],SER:["Сопр. эффектам","Сопротивление эффектам",3],vDB:["Урон PvP","Увеличение урона в PvP",4],vDT:["Стойк. PvP","Стойкость к урону в PvP",4]
+};
+const BOARDS=[
+ {id:"nez",ru:"Неджакан",en:"Nezekan",grp:"main",rows:[
+  "CS A R . re R wc . cs C CD","C . bl M D . M D R . M","fm D H . C fs H . ws H rf",". H . . R . D . A . D","M A ic H M A R ae M C R",
+  "df . . D . S . A . . sc","C R H rf C D H M fa D H","A . D . A . C . . M .","ae M fb . M bw R . M A re","H . C A H . A H fr . R","CD R cs . hf C fm . C D CS"]},
+ {id:"zik",ru:"Джикел",en:"Zikel",grp:"main",rows:[
+  "DT C M R sc D gr A hf D DB","A . ve . H . . M . . C","fa H D . A M fs R M rv A","C . M R ge . C . C . R","D H bw . C . M rc H A ic",
+  ". A . . D S A . . D .","ws D M rv H . R . wc M A","C . R . R . ve C H . R","D rc H C fb H D . A M fr","R . . M . . M . ge . D","DB A bl D gr A df C H R DT"]},
+ {id:"vai",ru:"Байзел",en:"Vaizel",grp:"main",rows:[
+  "CDB R fm . R sc A cs R H CDT","C . A C M . D . D . M","D fs H . wc C M H ws A ae",". R . . C . ge . . R .","A M D rv H A R D bl H C",
+  "fr . . M . S . H . . fa","R M hf A C D M ve A H D",". C . . gr . R . . C .","rc D ic R H M bw . M fb A","H . A . A . H R D . R","CDT M C rf D df C . re C CDB"]},
+ {id:"tri",ru:"Триниэль",en:"Triniel",grp:"main",rows:[
+  "MHR A C . . A MHC D . . D H MHR","M . bw M H ve . gr M C ic . C","C . H . . D H R . . A . R","sc R M re R A . D fb C H M rf",". . D . C . . . H . . R .",
+  "R C H A ws M D R M C rc D M","wc . D . D . S . A . A . hf","H A ae R H C A H bl D M R C",". C . . M . . . R . A . .","cs H M R fr A . D C fm H C df",
+  "C . D . . C M A . . M . R","R . fs R H ge . rv M H fa . H","MHC M A . . A MHR D . . R D MHC"]},
+ {id:"ari",ru:"Ариэль",en:"Ariel",grp:"ariel",rows:[
+  "pDB bA pAD . . . pAc pDB H . pAE bD pE pA pDT","pAc . bD pE pD R3 pA . bAD . bA . C3 . bA","pD bDB . bAD . . bA pE pAc bD pA pE pD pAc pAD",". pA . pAc pA bD pAE . . R3 . bAD . pE .","pAE bD bA bDT . . pD . . pD . pAc bD bDB .",
+  "pD . . pE . C3 pE H pAD bA . pA . bA .","M bAD pAc pAD bD bA . pA . bD bDT pE pD pAE pA","pDT . H . . pAc pD S pD pAc . . M . pDT","pA pAE pD pE bDT bD . pA . bA bD bAD pAc pAD H",". bA . pA . bA bAD M pE C3 . pE . . pD",
+  ". bDB bD pAc . pD . . pD . . bDT bA bD pAE",". pE . pAD . R3 . . pAE bD pA pAc . pA .","bAD pAc pD pE pA bD pAc pE bA . . pAD . bDB pD","bA . C3 . bA . pAD . pA R3 pD pE bD . pAc","pDT pA pE bD pAE . M pDB pAc . . . bAD bA pDB"]},
+ {id:"azp",ru:"Асфель",en:"Azphel",grp:"azphel",pvp:true,rows:[
+  "vDT vA vD SEC . vCR vAc vDT . vCR vE SER vR vA vDB","vC . . vE vA vD . vE . vAc . . vD . vAc","vAE vR vAc vAD . vR vAE M vD SEC vC H vAE vC vAD",". . vD . . . vC . vE . vA . vR . .","SEC vA vE . SER vR vD SEC vR vAD vE vD SER . .",
+  "vR . vCR vAc vC . vAc . . vAc . . vC vAc vCR","vC . . . vA vE vAD H vA SER vD M vAE . vE","vDB vA vR . . vC . S . vC . . vR vA vDB","vE . vAE H vD SER vA M vCR vE vA . . . vC","vCR vAc vC . . vAc . . vAc . vC vAc vAD . vR",
+  ". . SER vD vE vAD vR SEC vD vR SER . vE vA SEC",". . vR . vA . vE . vC . . . vD . .","vAD vC vAE M vC SEC vD H vAE vR . vCR vAc vR vAE","vAc . vD . . vAc . vE . vD vA vE . . vC","vDB vA vR SER vE vCR . vDT vAc vAD . SEC vD vA vDT"]}
+];
+const GRP={main:["Неджакан, Джикел, Байзел, Триниэль","main"],ariel:["Ариэль","ariel"],azphel:["Асфель (PvP)","azphel"]};
+BOARDS.forEach(b=>{b.grid=b.rows.map(r=>r.split(" "));b.n=b.grid[0].length;b.cells={};
+  b.grid.forEach((row,r)=>row.forEach((code,c)=>{if(code===".")return;b.cells[r+"-"+c]=tileInfo(code)}))});
+function tileInfo(code){
+  if(code==="S")return{code,short:"Старт",full:"Старт",cost:0,cls:"st"};
+  if(ALL[code]){const act=ACTIVE.some(a=>a.id===code);return{code,short:ALL[code].ru,full:ALL[code].ru+" +1 ур.",cost:act?3:2,cls:act?"b":"g",skill:true}}
+  const t=T[code];if(!t)return{code,short:code,full:code,cost:1,cls:""};
+  return{code,short:t[0],full:t[1],cost:t[2],cls:t[2]===2?"g":t[2]===3?"b":t[2]===4?"o":""};
+}
+
+const PR={must:"Must",next:"Next",sit:"По ситуации",skip:"Skip"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const ph=t=>`<span class="ph">${t}</span>`;
+/* многострочный текст: каждая строка — свой абзац, "1. ..." — пункт, короткая строка без точки — подзаголовок */
+const paras=t=>String(t).split(/\r?\n/).map(l=>l.trim()).map(l=>{if(!l)return `<div class="gap"></div>`;const m=l.match(/^(\d+)[.)]\s*(.*)$/);if(m)return `<p class="li"><b>${m[1]}.</b><span>${esc(m[2])}</span></p>`;if(l.length<70&&!/[.!?,;]$/.test(l))return `<p class="h">${esc(l.replace(/:$/,""))}</p>`;return `<p>${esc(l)}</p>`}).join("");
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+const EMBED=JSON.parse($("site-data").textContent);
+let D=JSON.parse(JSON.stringify(EMBED));
+let mode="pve",admin=false,board="nez";
+
+function norm(){
+  for(const m of ["pve","pvp"]){const M=D.modes[m]=D.modes[m]||{};
+    M.skills=M.skills||{};M.stigma=M.stigma||{};M.rotation=M.rotation||[];M.rotationNote=M.rotationNote||"";
+    if(typeof M.daevanion==="string"&&!M.daevNote)M.daevNote=M.daevanion;delete M.daevanion;
+    M.daevNote=M.daevNote||"";M.daev=M.daev||{};M.macros=M.macros||[[],[]];while(M.macros.length<2)M.macros.push([]);
+    const have=(M.passives||[]).filter(p=>ALL[p.id]);PASSIVE.forEach(p=>{if(!have.find(h=>h.id===p.id))have.push({id:p.id,why:""})});M.passives=have}
+  D.info=D.info||{};D.timecodes=D.timecodes||[];D.budget=Object.assign({main:416,ariel:180,azphel:100},D.budget||{});
+}
+norm();
+const M=()=>D.modes[mode];
+const sk=id=>M().skills[id]=M().skills[id]||{prio:"",to:"",must:[],max:null};
+const boardsNow=()=>BOARDS.filter(b=>!b.pvp||mode==="pvp");
+
+/* ---------- info ---------- */
+function renderInfo(){
+  const I=D.info;
+  document.title="Билд Волшебника AION 2"+(I.nick?" — "+I.nick:"");
+  $("intro").innerHTML=I.intro?esc(I.intro).replace(/\n/g,"<br>"):ph("Пара предложений о билде: под что он, для какого этапа игры.");
+  $("meta").innerHTML=[I.nick&&esc(I.nick),I.patch&&"Патч "+esc(I.patch),I.updated&&"Обновлено "+esc(I.updated)].filter(Boolean).join(" · ")+
+    "<br>"+(I.youtube?`<a href="${esc(I.youtube)}">YouTube</a>`:"")+(I.twitch?`<a href="${esc(I.twitch)}">Twitch</a>`:"");
+  $("videoLink").href=I.video||"#";
+  $("tcList").innerHTML=D.timecodes.length?D.timecodes.map(t=>`<li><b>${esc(t.t)}</b>${esc(t.text)}</li>`).join(""):`<li>${ph("Таймкоды из видео.")}</li>`;
+  $("infoEdit").innerHTML=admin?`<div class="edbox"><h2>Общая информация</h2>
+   <div class="grid2">${[["nick","Ник"],["patch","Патч"],["updated","Обновлено"],["youtube","Ссылка YouTube"],["twitch","Ссылка Twitch"],["video","Ссылка на видео"]].map(([k,l])=>`<div><label for="i-${k}">${l}</label><input id="i-${k}" data-info="${k}" value="${esc(I[k]||"")}"></div>`).join("")}</div>
+   <label for="i-intro">Описание билда</label><textarea id="i-intro" data-info="intro" rows="2">${esc(I.intro||"")}</textarea>
+   <label for="i-tc">Таймкоды (каждый с новой строки: 02:15 Активные умения)</label><textarea id="i-tc" data-tc rows="3">${esc(D.timecodes.map(t=>t.t+" "+t.text).join("\n"))}</textarea></div>`:"";
+}
+
+/* ---------- active ---------- */
+const specState=(b,i)=>(b.must||[]).includes(i)?"must":b.max===i?"max":"";
+function renderActive(){
+  $("activeList").innerHTML=ACTIVE.map(s=>{
+    const b=M().skills[s.id]||{};
+    const head=`<div class="row"><span class="name">${esc(s.ru)}</span><span class="en">${esc(s.en)}</span>`;
+    if(admin)return `<li class="skill${b.prio?" p-"+b.prio:""}">${head}</div><div class="edrow">
+      <select data-sk="${s.id}" data-f="prio" aria-label="Приоритет">${[["","Приоритет —"],["must","Must"],["next","Next"],["sit","По ситуации"],["skip","Skip"]].map(([v,l])=>`<option value="${v}"${b.prio===v?" selected":""}>${l}</option>`).join("")}</select>
+      <input data-sk="${s.id}" data-f="to" value="${esc(b.to||"")}" placeholder="до ур." aria-label="До какого уровня"></div>
+      <div class="sphint">Нажимай: сначала <b class="c-must">2 обязательные</b>, потом <b class="c-max">1 на макс. уровне</b></div>
+      <div class="sppick">${s.sp.map((t,i)=>{const st=specState(b,i);return `<button class="spb ${st}" data-spec="${s.id}" data-i="${i}" aria-pressed="${!!st}"><span class="spn">${i+1}</span>${esc(t)}${st?`<span class="spl">${st==="must"?"обязательно":"макс. ур."}</span>`:""}</button>`}).join("")}</div></li>`;
+    const order=[...(b.must||[]),...(b.max!=null?[b.max]:[])];
+    const rest=s.sp.map((_,i)=>i).filter(i=>!order.includes(i));
+    return `<li class="skill${b.prio?" p-"+b.prio:""}">${head}<span class="right">${b.to?`<span>до <b>${esc(b.to)}</b> ур.</span>`:""}${b.prio?`<span class="tag ${b.prio}">${PR[b.prio]}</span>`:""}</span></div>
+      <ul class="splist">${[...order,...rest].map(i=>{const st=specState(b,i);return `<li class="${st||"off"}"><span class="spm">${st==="must"?"Обязательно":st==="max"?"На макс. ур.":""}</span><span>${esc(s.sp[i])}</span></li>`}).join("")}</ul></li>`}).join("");
+}
+
+/* ---------- passive / stigma ---------- */
+function renderPassive(){
+  const P=M().passives;
+  $("passiveList").innerHTML=P.map((p,i)=>{const s=ALL[p.id];
+    if(admin)return `<li><div><div class="row"><span class="name">${esc(s.ru)}</span><span class="en">${esc(s.en)}</span><span class="ord">
+      <button class="btn sm" data-pmove="${i}" data-d="-1" aria-label="Выше"${i===0?" disabled":""}>↑</button><button class="btn sm" data-pmove="${i}" data-d="1" aria-label="Ниже"${i===P.length-1?" disabled":""}>↓</button></span></div>
+      <textarea data-pwhy="${i}" rows="1" placeholder="Комментарий (необязательно)" style="margin-top:8px">${esc(p.why||"")}</textarea></div></li>`;
+    return `<li><div><div class="row"><span class="name">${esc(s.ru)}</span><span class="en">${esc(s.en)}</span></div>${p.why?`<p class="why">${esc(p.why)}</p>`:""}</div></li>`}).join("");
+}
+function renderStigma(){
+  const S=M().stigma;
+  if(admin){$("stigmaBox").innerHTML=`<p class="note">Для каждой стигмы выбери роль.</p><ul class="list">${STIGMA.map(s=>{const b=S[s.id]||{};
+    return `<li><div class="row"><span class="name">${esc(s.ru)}</span><span class="en">${esc(s.en)}</span></div><div class="edrow" style="grid-template-columns:180px minmax(0,1fr)">
+    <select data-st="${s.id}" data-f="role" aria-label="Роль">${[["","Не беру"],["main","Основная"],["alt","Альтернатива"]].map(([v,l])=>`<option value="${v}"${(b.role||"")===v?" selected":""}>${l}</option>`).join("")}</select>
+    <input data-st="${s.id}" data-f="why" value="${esc(b.why||"")}" placeholder="Комментарий" aria-label="Комментарий"></div></li>`}).join("")}</ul>`;return}
+  const pick=r=>STIGMA.filter(s=>S[s.id]&&S[s.id].role===r);
+  const li=s=>`<li><div><div class="row"><span class="name">${esc(s.ru)}</span><span class="en">${esc(s.en)}</span></div>${S[s.id].why?`<p class="why">${esc(S[s.id].why)}</p>`:""}</div></li>`;
+  const main=pick("main"),alt=pick("alt");
+  $("stigmaBox").innerHTML=`<h3 style="--c:var(--fire)">Основные</h3><ol class="list">${main.length?main.map(li).join(""):`<li><span></span>${ph("Пока не заполнено.")}</li>`}</ol>
+   <h3 style="--c:var(--ice)">Альтернативы</h3><ul class="list">${alt.length?alt.map(li).join(""):`<li>${ph("Пока не заполнено.")}</li>`}</ul>`;
+}
+
+/* ---------- macro / rotation ---------- */
+const skillOptions=(extra)=>`${extra||""}<optgroup label="Активные">${ACTIVE.map(s=>`<option value="${s.id}">${esc(s.ru)}</option>`).join("")}</optgroup><optgroup label="Стигмы">${STIGMA.map(s=>`<option value="${s.id}">${esc(s.ru)}</option>`).join("")}</optgroup>`;
+function renderMacro(){
+  $("macroBox").innerHTML=`<div class="macros">${M().macros.map((col,k)=>`<div class="mcol"><h4>${MACRO_NAMES[k]}</h4>
+    <ol class="steps">${col.length?col.map((st,i)=>st.ms!=null?`<li class="dl">задержка ${esc(st.ms)} мс${admin?`<button class="x" data-mdel="${k}-${i}" aria-label="Убрать">×</button>`:""}</li>`:`<li class="sk">${esc(stepName(st.id))}${admin?`<button class="x" data-mdel="${k}-${i}" aria-label="Убрать">×</button>`:""}</li>`).join(""):`<li class="dl" style="padding-left:0">${ph("Пусто")}</li>`}</ol>
+    ${admin?`<div class="addrow"><select id="madd${k}" aria-label="Умение">${skillOptions()}</select><button class="btn sm" data-madd="${k}">Добавить</button></div>
+    <div class="addrow"><input id="mms${k}" type="number" min="0" step="10" value="10" aria-label="Задержка, мс"><button class="btn sm" data-mdelay="${k}">+ задержка, мс</button></div>`:""}</div>`).join("")}</div>`;
+}
+function renderRot(){
+  const R=M().rotation,n=M().rotationNote;
+  const chips=R.map((id,i)=>`<li class="${isMac(id)?"mac":""}">${i?'<span style="color:var(--dim)">→</span>':""}${esc(stepName(id))}${admin?`<button class="x" data-rdel="${i}" aria-label="Убрать">×</button>`:""}</li>`).join("");
+  if(admin){$("rotBox").innerHTML=`<textarea data-mf="rotationNote" rows="8" placeholder="Описание: с чего начинаешь, что держишь на откат">${esc(n)}</textarea>
+    <ol class="rot">${chips}</ol><div class="addrow"><select id="rotAdd" aria-label="Добавить шаг">${skillOptions(`<option value="mac">Макрос</option>`)}</select><button class="btn" id="rotAddBtn">Добавить шаг</button></div>`;return}
+  $("rotBox").innerHTML=`<div class="txt">${n?paras(n):ph("С чего начинаешь бой и что держишь на откат.")}</div><ol class="rot">${chips}</ol>`;
+}
+
+/* ---------- daevanion ---------- */
+const sel=b=>M().daev[b]||[];
+const spent=b=>sel(b.id).reduce((s,k)=>s+(b.cells[k]?.cost||0),0);
+function renderDaev(){
+  const bs=boardsNow();if(!bs.find(b=>b.id===board))board=bs[0].id;
+  const B=BOARDS.find(b=>b.id===board);
+  $("daevNote").innerHTML=admin?"":(M().daevNote?paras(M().daevNote):ph("Какие доски открываю первыми и почему."));
+  $("budgetEdit").innerHTML=admin?`<textarea data-mf="daevNote" rows="4" placeholder="Комментарий к Даэваниону">${esc(M().daevNote)}</textarea>
+    <div class="grid3"><div><label for="bg-main">Кристаллы: 4 доски</label><input id="bg-main" type="number" min="0" data-budget="main" value="${esc(D.budget.main)}"></div>
+    <div><label for="bg-ariel">Кристаллы: Ариэль</label><input id="bg-ariel" type="number" min="0" data-budget="ariel" value="${esc(D.budget.ariel)}"></div>
+    <div><label for="bg-azphel">Кристаллы: Асфель</label><input id="bg-azphel" type="number" min="0" data-budget="azphel" value="${esc(D.budget.azphel)}"></div></div>`:"";
+  const grps=["main","ariel"].concat(mode==="pvp"?["azphel"]:[]);
+  $("budgets").innerHTML=grps.map(g=>{const used=BOARDS.filter(b=>b.grp===g).reduce((s,b)=>s+spent(b),0),cap=+D.budget[g]||0;
+    return `<div class="bud${used>cap?" over":""}"><b>${used}</b> <span>/ ${cap} кристаллов</span><div class="en">${GRP[g][0]}</div><div class="bar"><i style="width:${cap?Math.min(100,used/cap*100):0}%"></i></div></div>`}).join("");
+  $("btabs").innerHTML=bs.map(b=>`<button role="tab" data-board="${b.id}" aria-selected="${b.id===board}">${esc(b.ru)}<small>${spent(b)} кр. · ${sel(b.id).length} плиток</small></button>`).join("");
+  const on=new Set(sel(B.id)),t=B.n>11?50:56;
+  const board_=$("board");board_.style.gridTemplateColumns=`repeat(${B.n},${t}px)`;board_.style.setProperty("--t",t+"px");
+  board_.innerHTML=B.grid.map((row,r)=>row.map((code,c)=>{const k=r+"-"+c,i=B.cells[k];
+    if(!i)return `<span class="tile e"></span>`;
+    const cls=`tile ${i.cls}${on.has(k)?" on":""}`,tit=esc(i.full+(i.cost?` · ${i.cost} кр.`:""));
+    const inner=`${esc(i.short)}${i.cost?`<span class="c">${i.cost}</span>`:""}`;
+    return admin&&i.code!=="S"?`<button class="${cls}" data-tile="${k}" title="${tit}" aria-pressed="${on.has(k)}">${inner}</button>`:`<span class="${cls}" title="${tit}">${inner}</span>`}).join("")).join("");
+  $("boardTools").innerHTML=admin?`<div class="addrow"><span class="note" style="flex:1;margin:0">Нажимай на плитки, чтобы выбрать путь на доске «${esc(B.ru)}».</span><button class="btn sm" id="clearBoard">Очистить доску</button></div>`:"";
+  // итог
+  const skills={},stats={};
+  bs.forEach(b=>sel(b.id).forEach(k=>{const i=b.cells[k];if(!i||i.code==="S")return;
+    if(i.skill)skills[i.short]=(skills[i.short]||0)+1;else stats[i.full]=(stats[i.full]||0)+1}));
+  const ul=(o,f)=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]);return e.length?`<ul>${e.map(([k,v])=>`<li><span>${esc(k)}</span><b>${f(v)}</b></li>`).join("")}</ul>`:`<p class="ph" style="margin:0;font-size:14px">Пока ничего не выбрано.</p>`};
+  $("sums").innerHTML=`<div class="sum"><h4>Умения со всех досок</h4>${ul(skills,v=>"+"+v+" ур.")}</div><div class="sum"><h4>Характеристики, плиток</h4>${ul(stats,v=>"×"+v)}</div>`;
+}
+
+function render(){renderInfo();renderActive();renderPassive();renderStigma();renderMacro();renderRot();renderDaev();
+  document.body.classList.toggle("pvp",mode==="pvp");document.body.classList.toggle("admin",admin);
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.mode===mode)));
+  $("bar").hidden=!admin;$("barMode").textContent=mode==="pve"?"PvE":"PvP";
+  $("bCopyMode").textContent=mode==="pve"?"Скопировать в PvP":"Скопировать в PvE";}
+
+/* ---------- admin ---------- */
+function save(){if(!admin)return;$("barSave").textContent=store.set("sorc-draft",JSON.stringify(D))?"черновик сохранён в браузере":"черновик не сохраняется — не закрывай вкладку"}
+
+document.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(!admin)return;
+  if(d.info!==undefined){D.info[d.info]=t.value;if(d.info==="intro")$("intro").innerHTML=esc(t.value).replace(/\n/g,"<br>")}
+  else if(d.tc!==undefined)D.timecodes=t.value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\S+)\s+(.*)$/);return m?{t:m[1],text:m[2]}:{t:"",text:l}});
+  else if(d.sk){sk(d.sk)[d.f]=t.value;if(d.f==="prio")t.closest(".skill").className="skill"+(t.value?" p-"+t.value:"")}
+  else if(d.st){const S=M().stigma;S[d.st]=S[d.st]||{role:"",why:""};S[d.st][d.f]=t.value}
+  else if(d.pwhy!==undefined)M().passives[+d.pwhy].why=t.value;
+  else if(d.mf)M()[d.mf]=t.value;
+  else if(d.budget){D.budget[d.budget]=Math.max(0,parseInt(t.value)||0);save();const f=document.activeElement?.id;renderDaev();f&&$(f)&&$(f).focus();return}
+  else return;
+  save();
+});
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.mode){mode=d.mode;store.set("sorc-mode",mode);render();return}
+  if(d.board){board=d.board;renderDaev();return}
+  if(!admin)return;
+  if(d.tile){const a=M().daev[board]=M().daev[board]||[];const i=a.indexOf(d.tile);if(i>=0)a.splice(i,1);else a.push(d.tile);save();renderDaev();
+    const nb=document.querySelector(`[data-tile="${d.tile}"]`);nb&&nb.focus();return}
+  if(t.id==="clearBoard"){M().daev[board]=[];save();renderDaev();return}
+  if(d.spec){const b=sk(d.spec),i=+d.i;b.must=b.must||[];if(b.max===undefined)b.max=null;
+    const st=specState(b,i);
+    if(st==="must"){b.must=b.must.filter(x=>x!==i);if(b.max===null)b.max=i}
+    else if(st==="max"){b.max=null}
+    else if(b.must.length<2)b.must.push(i);
+    else if(b.max===null)b.max=i;
+    else{$("barSave").textContent="уже выбрано 3 — сними одну, чтобы выбрать другую";return}
+    save();renderActive();const nb=document.querySelector(`[data-spec="${d.spec}"][data-i="${i}"]`);nb&&nb.focus();return}
+  if(d.pmove!==undefined){const P=M().passives,i=+d.pmove,j=i+ +d.d;if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];save();renderPassive();return}
+  if(d.madd!==undefined){M().macros[+d.madd].push({id:$("madd"+d.madd).value});save();renderMacro();return}
+  if(d.mdelay!==undefined){const v=Math.max(0,parseInt($("mms"+d.mdelay).value)||0);M().macros[+d.mdelay].push({ms:v});save();renderMacro();return}
+  if(d.mdel){const [k,i]=d.mdel.split("-").map(Number);M().macros[k].splice(i,1);save();renderMacro();return}
+  if(d.rdel!==undefined){M().rotation.splice(+d.rdel,1);save();renderRot();return}
+  if(t.id==="rotAddBtn"){M().rotation.push($("rotAdd").value);save();renderRot();return}
+});
+
+/* ---------- GitHub ---------- */
+const PASS_HASH="b9f6f2f70708e09463a6c018451b7c670d92a478b9f98cba37a46bd6e57796de";
+const enc=new TextEncoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const sha=async t=>hex(await crypto.subtle.digest("SHA-256",enc.encode(t)));
+const b64=u=>{let r="";for(let i=0;i<u.length;i+=0x8000)r+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(r)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function keyFrom(pw,salt){const k=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function sealGh(pw,obj){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},await keyFrom(pw,salt),enc.encode(JSON.stringify(obj)));
+  return store.set("sorc-gh",JSON.stringify({s:b64(salt),i:b64(iv),c:b64(new Uint8Array(ct))}))}
+async function openGh(pw){const raw=store.get("sorc-gh");if(!raw)return null;
+  try{const o=JSON.parse(raw);const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(o.i)},await keyFrom(pw,unb64(o.s)),unb64(o.c));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
+function guessRepo(){const m=location.hostname.match(/^([^.]+)\.github\.io$/i);if(!m)return{owner:"",repo:""};
+  const seg=location.pathname.split("/").filter(Boolean)[0];return{owner:m[1],repo:seg&&!/\.html?$/i.test(seg)?seg:location.hostname}}
+const ghErr=st=>st===401?"токен не подходит или истёк":st===403?"у токена нет прав на запись (нужно Contents: Read and write)":st===404?"репозиторий или ветка не найдены — проверь «Настройки GitHub»":st===409||st===422?"конфликт версий, нажми ещё раз":"ошибка GitHub "+st;
+async function publish(){
+  if(!GH||!GH.token)throw new Error("не указан токен — открой «Настройки GitHub»");
+  const url=`https://api.github.com/repos/${encodeURIComponent(GH.owner)}/${encodeURIComponent(GH.repo)}/contents/data.json`;
+  const h={Authorization:"Bearer "+GH.token,Accept:"application/vnd.github+json"};
+  const r0=await fetch(url+"?ref="+encodeURIComponent(GH.branch||"main"),{headers:h,cache:"no-store"});
+  let shaOld;if(r0.status===200)shaOld=(await r0.json()).sha;else if(r0.status!==404)throw new Error(ghErr(r0.status));
+  const body={message:"Обновление билда "+new Date().toLocaleString("ru"),content:b64(enc.encode(JSON.stringify(D,null,1))),branch:GH.branch||"main"};if(shaOld)body.sha=shaOld;
+  const r=await fetch(url,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},h),body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(ghErr(r.status));
+}
+let PW=null,GH=null,REMOTE=null,setupForced=false,saving=false;
+function showLock(setup){setupForced=!!setup;$("lkErr").textContent="";$("lkPw").value=PW&&setup?PW:"";
+  $("ghSetup").hidden=!setup;if(setup){const g=GH||{},q=guessRepo();$("ghToken").value="";$("ghOwner").value=g.owner||q.owner;$("ghRepo").value=g.repo||q.repo;$("ghBranch").value=g.branch||"main"}
+  $("lock").classList.add("on");setTimeout(()=>$(setup&&PW?"ghToken":"lkPw").focus(),0)}
+function enterAdmin(){admin=true;const dr=store.get("sorc-draft");if(dr){try{D=JSON.parse(dr);norm()}catch(e){}}
+  $("lock").classList.remove("on");render();$("barSave").textContent=GH&&GH.token?"GitHub подключён: "+GH.owner+"/"+GH.repo:"GitHub не настроен — изменения только в браузере"}
+$("lockForm").addEventListener("submit",async e=>{e.preventDefault();const pw=$("lkPw").value;
+  if(!window.crypto||!crypto.subtle){$("lkErr").textContent="Браузер не поддерживает шифрование — открой сайт по https.";return}
+  if(await sha("sorc:"+pw)!==PASS_HASH){$("lkErr").textContent="Неверный пароль";return}
+  PW=pw;
+  if(!$("ghSetup").hidden){const t=$("ghToken").value.trim(),o=$("ghOwner").value.trim(),r=$("ghRepo").value.trim(),b=$("ghBranch").value.trim()||"main";
+    if(t&&(!o||!r)){$("lkErr").textContent="Укажи логин и репозиторий";return}
+    const tok=t||(GH&&GH.token)||"";GH={token:tok,owner:o,repo:r,branch:b};
+    if(tok&&!await sealGh(pw,GH)){$("lkErr").textContent="Браузер не даёт сохранить настройки (localStorage)";return}
+    enterAdmin();return}
+  GH=await openGh(pw);
+  if(!GH){$("ghSetup").hidden=false;const q=guessRepo();$("ghOwner").value=q.owner;$("ghRepo").value=q.repo;$("lkErr").textContent="";
+    $("lkErr").textContent="Пароль верный. Теперь один раз укажи GitHub токен (или оставь пустым, чтобы только посмотреть).";$("ghToken").focus();return}
+  enterAdmin()});
+$("lkCancel").onclick=()=>{$("lock").classList.remove("on");if(!admin)history.replaceState(null,"",location.pathname+location.search)};
+$("bGh").onclick=()=>showLock(true);
+$("bSave").onclick=async()=>{if(saving)return;saving=true;$("bSave").textContent="Сохраняю…";
+  try{await publish();REMOTE=JSON.parse(JSON.stringify(D));$("barSave").textContent="Сохранено в GitHub — сайт обновится примерно через минуту"}
+  catch(err){$("barSave").textContent="Не сохранилось: "+err.message}
+  saving=false;$("bSave").textContent="Сохранить на сайт"};
+$("bJson").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(D));$("barSave").textContent="данные скопированы"}catch(e){$("barSave").textContent="не удалось скопировать"}};
+$("bCopyMode").onclick=()=>{const to=mode==="pve"?"pvp":"pve";const keepAz=to==="pvp"?(D.modes.pvp.daev||{}).azp:undefined;
+  D.modes[to]=JSON.parse(JSON.stringify(M()));if(keepAz)D.modes.pvp.daev.azp=keepAz;else if(to==="pve")delete D.modes.pve.daev.azp;
+  mode=to;save();render();$("barSave").textContent="скопировано, теперь меняй отличия"};
+let resetArm=false;
+$("bReset").onclick=()=>{if(!resetArm){resetArm=true;$("bReset").textContent="Точно сбросить?";setTimeout(()=>{resetArm=false;$("bReset").textContent="Сбросить черновик"},3000);return}
+  store.del("sorc-draft");D=JSON.parse(JSON.stringify(REMOTE||EMBED));norm();resetArm=false;$("bReset").textContent="Сбросить черновик";render();$("barSave").textContent="черновик сброшен"};
+$("bExit").onclick=()=>{admin=false;PW=null;GH=null;history.replaceState(null,"",location.pathname+location.search);render()};
+$("bImp").onclick=()=>{$("impText").value="";$("impErr").textContent="";$("imp").classList.add("on");$("impText").focus()};
+$("impCancel").onclick=()=>$("imp").classList.remove("on");
+$("impOk").onclick=()=>{try{const x=JSON.parse($("impText").value);if(!x.modes)throw 0;D=x;norm();save();render();$("imp").classList.remove("on")}catch(e){$("impErr").textContent="Не похоже на данные сайта."}};
+
+function boot(){
+  const h=location.hash.slice(1);
+  if(h==="admin"&&!admin){render();showLock(false);return}
+  if(h==="pve"||h==="pvp")mode=h;else{const m=store.get("sorc-mode");if(m==="pve"||m==="pvp")mode=m}
+  render();
+}
+let catT;$("catBtn").addEventListener("click",()=>{const c=$("cat");c.classList.toggle("on");clearTimeout(catT);if(c.classList.contains("on"))catT=setTimeout(()=>c.classList.remove("on"),3000)});
+window.addEventListener("hashchange",boot);
+boot();
+/* свежие данные из data.json (GitHub Pages) */
+fetch("data.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(x=>{if(!x||!x.modes)return;REMOTE=x;if(!admin){D=JSON.parse(JSON.stringify(x));norm();render()}}).catch(()=>{});
+}
+</script></body></html>
